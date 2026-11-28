@@ -1,0 +1,37 @@
+name: Compilar APK Uno Falso
+on:
+  push:
+    branches: [uno-falso]
+    paths: ['android-uno/**', '.github/workflows/uno-apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: uno-apk
+  cancel-in-progress: true
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.11.1" }
+      - name: Meter el juego dentro de la app
+        run: |
+          mkdir -p android-uno/app/src/main/assets
+          cp uno/index.html android-uno/app/src/main/assets/index.html
+      - name: Compilar
+        working-directory: android-uno
+        run: gradle assembleRelease --no-daemon --stacktrace
+      - name: Renombrar
+        run: cp android-uno/app/build/outputs/apk/release/app-release.apk uno-falso.apk
+      - name: Publicar en Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: uno
+          name: "Uno Falso (APK)"
+          body: "APK de Uno Falso. Build #${{ github.run_number }}. El juego se actualiza solo: al abrir la app baja la última versión y la usa la siguiente vez que la abras."
+          files: uno-falso.apk
+          make_latest: false
